@@ -1,2 +1,6 @@
 __pycache__/
 .DS_Store
+# orari Google: chiave e file scritti dal server
+**/orari/config.php
+**/orari/orari.json
+**/orari/luogo.json

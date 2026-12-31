@@ -742,6 +742,10 @@ def main():
     for f in (SRC / "fonts").glob("*.woff2"):
         shutil.copy(f, OUT / "fonts" / f.name)
     shutil.copy(SRC / "main.js", OUT / "main.js")
+    # script che legge gli orari dalla scheda Google (config.php sta solo sul server)
+    (OUT / "orari").mkdir(exist_ok=True)
+    for f in ("aggiorna.php", "config.esempio.php"):
+        shutil.copy(SRC / "orari" / f, OUT / "orari" / f)
     shutil.copy(ROOT / "logo" / "logo-300.png", OUT / "logo.png")
     # versione bianca del logo per il piè di pagina (stessa forma, colore bianco)
     logo = Image.open(ROOT / "logo" / "logo-300.png").convert("RGBA")

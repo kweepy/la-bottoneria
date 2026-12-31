@@ -38,27 +38,58 @@
     }
   }
   function min(hhmm) { var p = hhmm.split(":"); return +p[0] * 60 + +p[1]; }
-  var adesso = oraItalia();
-  document.querySelectorAll(".stato-apertura").forEach(function (el) {
-    var orari;
-    try { orari = JSON.parse(el.getAttribute("data-orari")); } catch (e) { return; }
-    var fasce = orari[String(adesso.giorno)] || [];
-    var aperto = false, prossima = null;
-    fasce.forEach(function (f) {
-      var ab = f.split("-"), a = min(ab[0]), b = min(ab[1]);
-      if (adesso.minuti >= a && adesso.minuti < b) { aperto = true; prossima = ab[1]; }
-      else if (!aperto && prossima === null && adesso.minuti < a) { prossima = ab[0]; }
+  function ora(hhmm) { return hhmm.replace(/^0/, ""); }
+
+  // scrive lo stato e l'orario di oggi; "speciali" = fasce lette da Google (null = orario normale)
+  function mostraOrari(speciali) {
+    var adesso = oraItalia();
+    document.querySelectorAll(".stato-apertura").forEach(function (el) {
+      var orari;
+      try { orari = JSON.parse(el.getAttribute("data-orari")); } catch (e) { return; }
+      var normali = orari[String(adesso.giorno)] || [];
+      var fasce = speciali || normali;
+      var aperto = false, prossima = null;
+      fasce.forEach(function (f) {
+        var ab = f.split("-"), a = min(ab[0]), b = min(ab[1]);
+        if (adesso.minuti >= a && adesso.minuti < b) { aperto = true; prossima = ab[1]; }
+        else if (!aperto && prossima === null && adesso.minuti < a) { prossima = ab[0]; }
+      });
+      el.classList.remove("aperto", "chiuso");
+      if (aperto) { el.textContent = "Aperto ora · chiude alle " + ora(prossima); el.classList.add("aperto"); }
+      else if (prossima) { el.textContent = "Chiuso ora · apre alle " + ora(prossima); el.classList.add("chiuso"); }
+      else { el.textContent = "Chiuso ora"; el.classList.add("chiuso"); }
+      el.hidden = false;
+      var tab = el.nextElementSibling;
+      var riga = tab && tab.querySelector('tr[data-giorno="' + adesso.giorno + '"]');
+      if (!riga) return;
+      riga.classList.add("oggi");
+      if (fasce.join() !== normali.join()) { // oggi l'orario è diverso dal solito
+        riga.querySelector("td").textContent = fasce.length ? fasce.map(function (f) {
+          return f.split("-").map(function (h) { return ora(h).replace(":00", ""); }).join("–");
+        }).join(" e ") : "Chiuso";
+      }
     });
-    if (aperto) { el.textContent = "Aperto ora · chiude alle " + prossima.replace(/^0/, ""); el.classList.add("aperto"); }
-    else if (prossima) { el.textContent = "Chiuso ora · apre alle " + prossima.replace(/^0/, ""); el.classList.add("chiuso"); }
-    else { el.textContent = "Chiuso ora"; el.classList.add("chiuso"); }
-    el.hidden = false;
-    var tab = el.nextElementSibling;
-    if (tab) {
-      var riga = tab.querySelector('tr[data-giorno="' + adesso.giorno + '"]');
-      if (riga) riga.classList.add("oggi");
-    }
-  });
+  }
+
+  // orari/orari.json è scritto ogni giorno da orari/aggiorna.php (scheda Google);
+  // se manca, è vecchio o non è valido restano gli orari normali
+  function fasceDiOggi(dati) {
+    var data = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+    var fasce = dati && dati.giorni && dati.giorni[data];
+    var valide = Array.isArray(fasce) && fasce.every(function (f) { return /^\d\d:\d\d-\d\d:\d\d$/.test(f); });
+    return valide ? fasce : null;
+  }
+  if (document.querySelector(".stato-apertura")) {
+    // se la risposta tarda si parte con gli orari normali, per non lasciare il vuoto
+    var attesa = setTimeout(function () { mostraOrari(null); }, 1500);
+    fetch("orari/orari.json", { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(fasceDiOggi)
+      .catch(function () { return null; })
+      .then(function (fasce) { clearTimeout(attesa); mostraOrari(fasce); });
+  }
 
   // mappa caricata solo su richiesta (niente cookie di Google prima del clic)
   document.querySelectorAll("[data-mappa]").forEach(function (box) {

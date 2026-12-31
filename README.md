@@ -35,3 +35,14 @@ e va scritto anche in `NEGOZIO["sito"]` dentro `src/contenuti.py`.
 
 - La mappa di Google viene caricata solo quando il visitatore clicca "Mostra la mappa", così il sito non usa cookie di terze parti all'apertura.
 - L'indicatore "Aperto ora / Chiuso ora" usa l'ora italiana e gli orari scritti in `contenuti.py`.
+
+## Orari aggiornati dalla scheda Google
+
+`orari/aggiorna.php` (sorgente in `src/orari/`) legge dalla scheda Google gli orari dei prossimi 7 giorni, giorni speciali compresi, e scrive `orari/orari.json`. Il sito lo legge all'apertura e corregge la riga di oggi e l'indicatore "Aperto ora / Chiuso ora". Se il file manca o non contiene la data di oggi valgono gli orari di `src/contenuti.py`.
+
+1. Su Google Cloud: attiva **Places API (New)**, crea una chiave limitata a questa API e imposta una quota giornaliera bassa.
+2. Sul server copia `orari/config.esempio.php` in `orari/config.php` e scrivi chiave e parola segreta. **`config.php` non va mai su GitHub** (è in `.gitignore`).
+3. Prova: `https://www.labottoneria.it/orari/aggiorna.php?segreto=PAROLA_SEGRETA`
+4. Su Aruba, in **Processi Cron**, programma lo stesso indirizzo. Gli orari del cron sono in UTC: le 23:05 UTC sono le 00:05 in Italia d'inverno e l'01:05 d'estate.
+
+Quando ricarichi il sito via FTP non cancellare la cartella `orari/` dal server: contiene `config.php`.
