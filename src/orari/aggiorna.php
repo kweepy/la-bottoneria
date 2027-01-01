@@ -54,6 +54,15 @@ function chiama($url, $campi, $config, $corpo = null)
     $dati = json_decode($risposta, true);
     if ($stato !== 200 || !is_array($dati)) {
         $motivo = isset($dati['error']['message']) ? $dati['error']['message'] : 'risposta non valida';
+        // Google allega il motivo preciso (es. SERVICE_DISABLED, BILLING_DISABLED, API_KEY_IP_ADDRESS_BLOCKED)
+        foreach (isset($dati['error']['details']) ? $dati['error']['details'] : [] as $d) {
+            if (isset($d['reason'])) {
+                $motivo .= "\nMotivo: " . $d['reason'];
+            }
+            foreach (isset($d['metadata']) ? $d['metadata'] : [] as $nome => $valore) {
+                $motivo .= "\n  $nome: $valore";
+            }
+        }
         errore("Google ha risposto $stato: $motivo", 502);
     }
     return $dati;
