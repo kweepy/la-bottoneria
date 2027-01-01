@@ -40,14 +40,24 @@
   function min(hhmm) { var p = hhmm.split(":"); return +p[0] * 60 + +p[1]; }
   function ora(hhmm) { return hhmm.replace(/^0/, ""); }
 
-  // scrive lo stato e l'orario di oggi; "speciali" = fasce lette da Google (null = orario normale)
-  function mostraOrari(speciali) {
-    var adesso = oraItalia();
+  function testoFasce(fasce) { // ["10:00-13:00"] -> "10–13"
+    return fasce.length ? fasce.map(function (f) {
+      return f.split("-").map(function (h) { return ora(h).replace(":00", ""); }).join("–");
+    }).join(" e ") : "chiuso";
+  }
+  function dataDiOggi() { // "2027-01-06", ora italiana
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+  }
+
+  // scrive lo stato di oggi e le variazioni; "giorni" = data -> fasce lette da Google
+  function mostraOrari(giorni) {
+    var adesso = oraItalia(), oggi = dataDiOggi();
     document.querySelectorAll(".stato-apertura").forEach(function (el) {
       var orari;
       try { orari = JSON.parse(el.getAttribute("data-orari")); } catch (e) { return; }
-      var normali = orari[String(adesso.giorno)] || [];
-      var fasce = speciali || normali;
+      var fasce = giorni[oggi] || orari[String(adesso.giorno)] || [];
       var aperto = false, prossima = null;
       fasce.forEach(function (f) {
         var ab = f.split("-"), a = min(ab[0]), b = min(ab[1]);
@@ -60,45 +70,46 @@
       else { el.textContent = "Chiuso ora"; el.classList.add("chiuso"); }
       el.hidden = false;
       var tab = el.nextElementSibling;
-      var riga = tab && tab.querySelector('tr[data-giorno="' + adesso.giorno + '"]');
-      if (!riga) return;
-      riga.classList.add("oggi");
-      // mostraOrari può essere chiamata due volte (rete lenta): si riparte dal testo normale
-      var cella = riga.querySelector("td");
-      if (!cella.dataset.normale) cella.dataset.normale = cella.textContent;
-      cella.textContent = cella.dataset.normale;
-      if (fasce.join() === normali.join()) return;
-      if (fasce.length) { // orario modificato: si mostra solo quello di oggi
-        cella.textContent = fasce.map(function (f) {
-          return f.split("-").map(function (h) { return ora(h).replace(":00", ""); }).join("–");
-        }).join(" e ");
-      } else { // chiusura straordinaria: "10–18 - oggi chiuso"
+      if (!tab) return;
+      function riga(giorno) { return tab.querySelector('tr[data-giorno="' + giorno + '"]'); }
+      if (riga(adesso.giorno)) riga(adesso.giorno).classList.add("oggi");
+      // variazioni di oggi e dei giorni seguenti, accanto all'orario normale: "10–18 (06-01 chiuso)"
+      Object.keys(giorni).forEach(function (data) {
+        var giorno = new Date(data + "T12:00:00Z").getUTCDay();
+        var normali = orari[String(giorno)] || [], cella = riga(giorno) && riga(giorno).querySelector("td");
+        if (!cella || giorni[data].join() === normali.join()) return;
+        if (data === oggi && giorni[data].length) { // oggi aperti con orario diverso: si mostra solo quello
+          cella.textContent = testoFasce(giorni[data]);
+          return;
+        }
         var nota = document.createElement("span");
-        nota.className = "oggi-speciale";
-        nota.textContent = "- oggi chiuso";
+        nota.className = "variazione";
+        nota.textContent = "(" + data.slice(8) + "-" + data.slice(5, 7) + " " + testoFasce(giorni[data]) + ")";
         cella.append(" ", nota);
-      }
+      });
     });
   }
 
   // orari/orari.json è scritto ogni giorno da orari/aggiorna.php (scheda Google);
   // se manca, è vecchio o non è valido restano gli orari normali
-  function fasceDiOggi(dati) {
-    var data = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit"
-    }).format(new Date());
-    var fasce = dati && dati.giorni && dati.giorni[data];
-    var valide = Array.isArray(fasce) && fasce.every(function (f) { return /^\d\d:\d\d-\d\d:\d\d$/.test(f); });
-    return valide ? fasce : null;
+  function giorniValidi(dati) {
+    var oggi = dataDiOggi(), fine = new Date(Date.parse(oggi + "T12:00:00Z") + 6 * 86400000).toISOString().slice(0, 10);
+    var validi = {};
+    Object.keys((dati && dati.giorni) || {}).forEach(function (data) {
+      var fasce = dati.giorni[data];
+      if (/^\d{4}-\d\d-\d\d$/.test(data) && data >= oggi && data <= fine && Array.isArray(fasce) &&
+          fasce.every(function (f) { return /^\d\d:\d\d-\d\d:\d\d$/.test(f); })) validi[data] = fasce;
+    });
+    return validi;
   }
   if (document.querySelector(".stato-apertura")) {
     // se la risposta tarda si parte con gli orari normali, per non lasciare il vuoto
-    var attesa = setTimeout(function () { mostraOrari(null); }, 1500);
+    var attesa = setTimeout(function () { mostraOrari({}); }, 1500);
     fetch("orari/orari.json", { cache: "no-cache" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(fasceDiOggi)
-      .catch(function () { return null; })
-      .then(function (fasce) { clearTimeout(attesa); mostraOrari(fasce); });
+      .then(giorniValidi)
+      .catch(function () { return {}; })
+      .then(function (giorni) { clearTimeout(attesa); mostraOrari(giorni); });
   }
 
   // mappa caricata solo su richiesta (niente cookie di Google prima del clic)

@@ -628,4 +628,4 @@ body.lb-blocco { overflow: hidden; }
 .legale-data { color: var(--tenue); font-size: .9rem; border-top: 1px dashed var(--bordo); padding-top: 16px; }
 .legale-link a { text-decoration: none; }
 .legale-link a:hover { text-decoration: underline; }
-.oggi-speciale { white-space: nowrap; }
+.variazione { white-space: nowrap; }

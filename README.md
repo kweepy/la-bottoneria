@@ -38,7 +38,7 @@ e va scritto anche in `NEGOZIO["sito"]` dentro `src/contenuti.py`.
 
 ## Orari aggiornati dalla scheda Google
 
-`orari/aggiorna.php` (sorgente in `src/orari/`) legge dalla scheda Google gli orari dei prossimi 7 giorni, giorni speciali compresi, e scrive `orari/orari.json`. Il sito lo legge all'apertura e corregge la riga di oggi e l'indicatore "Aperto ora / Chiuso ora". Se il file manca o non contiene la data di oggi valgono gli orari di `src/contenuti.py`.
+`orari/aggiorna.php` (sorgente in `src/orari/`) legge dalla scheda Google gli orari dei prossimi 7 giorni, giorni speciali compresi, e scrive `orari/orari.json`. Il sito lo legge all'apertura, aggiorna "Aperto ora / Chiuso ora" e segnala accanto al giorno le variazioni dei prossimi 7 giorni, per esempio "10–18 (06-01 chiuso)". Se oggi siete aperti con un orario diverso, mostra solo quello. Se il file manca o non contiene la data di oggi valgono gli orari di `src/contenuti.py`.
 
 1. Su Google Cloud: attiva **Places API (New)**, crea una chiave limitata a questa API e imposta una quota giornaliera bassa.
 2. Sul server copia `orari/config.esempio.php` in `orari/config.php` e scrivi chiave e parola segreta. **`config.php` non va mai su GitHub** (è in `.gitignore`).
