@@ -38,11 +38,5 @@ e va scritto anche in `NEGOZIO["sito"]` dentro `src/contenuti.py`.
 
 ## Orari aggiornati dalla scheda Google
 
-`orari/aggiorna.php` (sorgente in `src/orari/`) legge dalla scheda Google gli orari dei prossimi 7 giorni, giorni speciali compresi, e scrive `orari/orari.json`. Il sito lo legge all'apertura, aggiorna "Aperto ora / Chiuso ora" e segnala accanto al giorno le variazioni dei prossimi 7 giorni, per esempio "10–18 (06-01 chiuso)". Se oggi siete aperti con un orario diverso, mostra solo quello. Se il file manca o non contiene la data di oggi valgono gli orari di `src/contenuti.py`.
-
-1. Su Google Cloud: attiva **Places API (New)**, crea una chiave limitata a questa API e imposta una quota giornaliera bassa.
-2. Sul server copia `orari/config.esempio.php` in `orari/config.php` e scrivi chiave e parola segreta. **`config.php` non va mai su GitHub** (è in `.gitignore`).
-3. Prova: `https://www.labottoneria.it/orari/aggiorna.php?segreto=PAROLA_SEGRETA`
-4. Su Aruba, in **Processi Cron**, programma lo stesso indirizzo. Gli orari del cron sono in UTC: le 23:05 UTC sono le 00:05 in Italia d'inverno e l'01:05 d'estate.
-
-Quando ricarichi il sito via FTP non cancellare la cartella `orari/` dal server: contiene `config.php`.
+Chiusure e orari speciali arrivano ogni notte dalla scheda Google: vedi [ORARI-GOOGLE.md](ORARI-GOOGLE.md).
+Quando ricarichi il sito via FTP non cancellare la cartella `orari/` dal server: contiene `config.php`, con la chiave di Google.
