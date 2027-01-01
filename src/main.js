@@ -63,10 +63,20 @@
       var riga = tab && tab.querySelector('tr[data-giorno="' + adesso.giorno + '"]');
       if (!riga) return;
       riga.classList.add("oggi");
-      if (fasce.join() !== normali.join()) { // oggi l'orario è diverso dal solito
-        riga.querySelector("td").textContent = fasce.length ? fasce.map(function (f) {
+      // mostraOrari può essere chiamata due volte (rete lenta): si riparte dal testo normale
+      var cella = riga.querySelector("td");
+      if (!cella.dataset.normale) cella.dataset.normale = cella.textContent;
+      cella.textContent = cella.dataset.normale;
+      if (fasce.join() === normali.join()) return;
+      if (fasce.length) { // orario modificato: si mostra solo quello di oggi
+        cella.textContent = fasce.map(function (f) {
           return f.split("-").map(function (h) { return ora(h).replace(":00", ""); }).join("–");
-        }).join(" e ") : "Chiuso";
+        }).join(" e ");
+      } else { // chiusura straordinaria: "10–18 - oggi chiuso"
+        var nota = document.createElement("span");
+        nota.className = "oggi-speciale";
+        nota.textContent = "- oggi chiuso";
+        cella.append(" ", nota);
       }
     });
   }
